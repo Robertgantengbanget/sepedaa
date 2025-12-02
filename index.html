@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Suspension Simulator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #4158d0 0%, #c850c0 46%, #ffcc70 100%);
+      --card: rgba(255, 255, 255, 0.95);
+      --card-border: rgba(255, 255, 255, 0.3);
+      --text: #222;
+      --primary: #5d5fef;
+      --accent: #ff6b6b;
+      --success: #51cf66;
+      --warning: #ffd43b;
+      --shadow: 0 20px 40px rgba(0,0,0,0.15);
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg) fixed;
+      min-height: 100vh;
+      color: var(--text);
+      padding: 20px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      background: var(--card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow);
+      padding: 45px;
+      animation: floatIn 1s ease-out;
+    }
+
+    @keyframes floatIn {
+      from { opacity:0; transform: translateY(40px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+
+    h1 {
+      text-align: center;
+      font-size: clamp(2.4rem, 6vw, 3.4rem);
+      font-weight: 700;
+      background: linear-gradient(90deg, #5d5fef, #c850c0);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      text-align: center;
+      font-size: 1.2rem;
+      color: #666;
+      margin-bottom: 35px;
+      font-weight: 500;
+    }
+
+    .notice {
+      background: linear-gradient(135deg, #ff9a9e, #fad0c4);
+      color: #5d0012;
+      padding: 18px;
+      border-radius: 16px;
+      text-align: center;
+      font-weight: 600;
+      box-shadow: 0 8px 20px rgba(255,152,152,0.3);
+      margin-bottom: 35px;
+    }
+
+    .card {
+      background: rgba(255,255,255,0.7);
+      backdrop-filter: blur(12px);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 35px;
+      border: 1px solid rgba(255,255,255,0.4);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+      transition: transform 0.3s ease;
+    }
+    .card:hover { transform: translateY(-8px); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 22px;
+      margin: 30px 0;
+    }
+
+    .grid > div {
+      background: rgba(255,255,255,0.8);
+      padding: 16px;
+      border-radius: 14px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      transition: all 0.3s;
+    }
+    .grid > div:hover { transform: translateY(-4px); box-shadow: 0 10px 25px rgba(93,95,239,0.2); }
+
+    label {
+      font-weight: 600;
+      color: #444;
+      margin-bottom: 8px;
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px 16px;
+      border: none;
+      border-radius: 12px;
+      background: #f8f9ff;
+      font-size: 1rem;
+      transition: all 0.3s;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.05);
+    }
+    input:focus {
+      outline: none;
+      background: white;
+      box-shadow: 0 0 0 3px rgba(93,95,239,0.3);
+      transform: scale(1.02);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 20px;
+    }
+
+    button {
+      padding: 15px 36px;
+      border: none;
+      border-radius: 14px;
+      font-weight: 600;
+      font-size: 1.05rem;
+      cursor: pointer;
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #runBtn {
+      background: linear-gradient(135deg, #5d5fef, #8a2be2);
+      color: white;
+      box-shadow: 0 10px 30px rgba(93,95,239,0.4);
+    }
+    #runBtn:hover {
+      transform: translateY(-6px) scale(1.05);
+      box-shadow: 0 20px 40px rgba(93,95,239,0.5);
+    }
+
+    #resetBtn {
+      background: #6c757d;
+      color: white;
+    }
+    #resetBtn:hover {
+      background: #545b62;
+      transform: translateY(-4px);
+    }
+
+    .status {
+      padding: 20px;
+      text-align: center;
+      border-radius: 16px;
+      font-weight: 600;
+      font-size: 1.15rem;
+      margin: 30px 0;
+      background: #f1f3f5;
+      color: #495057;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    }
+    .status.success {
+      background: linear-gradient(135deg, #51cf66, #40c057);
+      color: white;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; }
+      50% { opacity: 0.8; }
+    }
+
+    .info {
+      background: linear-gradient(135deg, #e0e7ff, #c3dafe);
+      padding: 28px;
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(93,95,239,0.15);
+      margin: 30px 0;
+    }
+    .info div {
+      display: flex;
+      justify-content: space-between;
+      padding: 12px 0;
+      font-size: 1.15rem;
+      border-bottom: 1px dashed rgba(0,0,0,0.1);
+    }
+    .info div:last-child { border:none; }
+    .info strong { font-weight: 700; color: #5d5fef; }
+
+    .plots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 30px;
+      margin-top: 40px;
+    }
+
+    .plot {
+      background: white;
+      padding: 24px;
+      border-radius: 20px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.12);
+      transition: transform 0.3s;
+    }
+    .plot:hover { transform: translateY(-10px); }
+
+    canvas {
+      border-radius: 14px;
+      background: white !important;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    @media (max-width: 768px) {
+      .container { padding: 25px; border-radius: 18px; }
+      .grid { grid-template-columns: 1fr; }
+      .btn-group { flex-direction: column; }
+      button { width: 100%; }
+      .plots { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Suspension Simulator</h1>
+    <div class="subtitle">Simulasi Quarter-Car 2-DOF dengan Motion Ratio • Real-time • Super Smooth</div>
+    <div class="notice">Masukkan parameter lalu klik "Jalankan Simulasi"</div>
+
+    <div class="card">
+      <h3 style="text-align:center; color:#5d5fef; margin-bottom:25px;">Parameter Suspensi</h3>
+      <div class="grid" id="paramsContainer"></div>
+
+      <div class="btn-group">
+        <button id="runBtn">Jalankan Simulasi</button>
+        <button id="resetBtn">Reset ke Default</button>
+      </div>
+    </div>
+
+    <div id="status" class="status">Siap menghitung...</div>
+
+    <div id="results" class="results" style="display:none;">
+      <h3 style="text-align:center; color:#5d5fef;">Hasil Simulasi</h3>
+      <div class="info">
+        <div><span>Motion Ratio (ℓ)</span><strong id="ell">-</strong></div>
+        <div><span>k_eq efektif (wheel rate)</span><strong id="k_eff">-</strong> N/m</div>
+        <div><span>c_eq efektif (wheel rate)</span><strong id="c_eff">-</strong> N·s/m</div>
+      </div>
+
+      <div class="plots">
+        <div class="plot"><canvas id="pivotCanvas"></canvas><h4>Wheel Travel (mm)</h4></div>
+        <div class="plot"><canvas id="zsCanvas"></canvas><h4>Sprung Mass (m)</h4></div>
+        <div class="plot"><canvas id="zuCanvas"></canvas><h4>Unsprung Mass (m)</h4></div>
+        <div class="plot"><canvas id="yCanvas"></canvas><h4>Shock Travel (mm)</h4></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultParams = {
+      ms: 350, mu: 45, ks: 35000, cs: 2500, kt: 200000,
+      motionRatio: 0.85, bumpHeight: 0.08, timeTotal: 2.0
+    };
+
+    let charts = {};
+
+    function createParams() {
+      const c = document.getElementById('paramsContainer');
+      c.innerHTML = '';
+      const labels = {
+        ms: 'Sprung Mass (kg)', mu: 'Unsprung Mass (kg)',
+        ks: 'Spring Rate k_s (N/m)', cs: 'Damping c_s (N·s/m)',
+        kt: 'Tire Rate k_t (N/m)', motionRatio: 'Motion Ratio ℓ',
+        bumpHeight: 'Bump Height (m)', timeTotal: 'Waktu Simulasi (s)'
+      };
+
+      Object.keys(defaultParams).forEach(k => {
+        const div = document.createElement('div');
+        const label = document.createElement('label');
+        label.textContent = labels[k];
+        label.htmlFor = k;
+        const input = document.createElement('input');
+        input.type = 'number'; input.step = 'any'; input.id = k;
+        input.value = defaultParams[k];
+        div.appendChild(label);
+        div.appendChild(input);
+        c.appendChild(div);
+      });
+    }
+
+    function resetParams() {
+      Object.keys(defaultParams).forEach(k => {
+        const el = document.getElementById(k);
+        if(el) el.value = defaultParams[k];
+      });
+      Object.values(charts).forEach(ch => ch?.destroy());
+      charts = {};
+      document.getElementById('results').style.display = 'none';
+      document.getElementById('status').textContent = 'Siap menghitung...';
+      document.getElementById('status').className = 'status';
+    }
+
+    function runSimulation() {
+      const p = {
+        ms: +document.getElementById('ms').value,
+        mu: +document.getElementById('mu').value,
+        ks: +document.getElementById('ks').value,
+        cs: +document.getElementById('cs').value,
+        kt: +document.getElementById('kt').value,
+        ℓ: +document.getElementById('motionRatio').value,
+        bump: +document.getElementById('bumpHeight').value,
+        tTotal: +document.getElementById('timeTotal').value
+      };
+
+      const status = document.getElementById('status');
+      status.textContent = 'Sedang menghitung...';
+      status.className = 'status';
+      document.getElementById('runBtn').disabled = true;
+
+      setTimeout(() => {
+        const dt = 0.001;
+        const N = Math.ceil(p.tTotal / dt);
+
+        const k_wheel = p.ks * p.ℓ * p.ℓ;
+        const c_wheel = p.cs * p.ℓ * p.ℓ;
+
+        document.getElementById('ell').textContent = p.ℓ.toFixed(3);
+        document.getElementById('k_eff').textContent = k_wheel.toFixed(0);
+        document.getElementById('c_eff').textContent = c_wheel.toFixed(0);
+
+        const t=[], zs=[], zu=[], shock=[], pivot=[];
+        let x1=0, v1=0, x2=0, v2=0;
+
+        for(let i=0; i<=N; i++) {
+          const time = i * dt;
+
+          // PERBAIKAN UTAMA: bump benar-benar berhenti tepat di 0.1 detik
+          const road = time <= 0.1 ? p.bump * Math.sin(Math.PI * time / 0.1) : 0;
+
+          const Fs = p.ks * (x1 - x2);
+          const Fc = p.cs * (v1 - v2);
+          const Ft = p.kt * (x2 - road);
+
+          const a1 = (-Fs - Fc) / p.ms;
+          const a2 = (Fs + Fc - Ft) / p.mu;
+
+          v1 += a1*dt;
+          v2 += a2*dt;
+          x1 += v1*dt;
+          x2 += v2*dt;
+
+          t.push(time);
+          zs.push(x1);
+          zu.push(x2);
+          pivot.push((x1-x2)*1000);
+          shock.push((x1-x2)*1000 / p.ℓ);
+        }
+
+        updateCharts(t, zs, zu, shock, pivot);
+        document.getElementById('results').style.display = 'block';
+        status.textContent = 'Simulasi selesai!';
+        status.className = 'status success';
+        document.getElementById('runBtn').disabled = false;
+      }, 100);
+    }
+
+    function updateCharts(t, zs, zu, shock, pivot) {
+      const opt = {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { 
+          x: { title: { display: true, text: 'Waktu (s)', color: '#666' } },
+          y: { grid: { color: 'rgba(0,0,0,0.05)' } }
+        }
+      };
+
+      const make = (id, data, color, yText) => {
+        const ctx = document.getElementById(id).getContext('2d');
+        if(charts[id]) charts[id].destroy();
+        charts[id] = new Chart(ctx, {
+          type: 'line',
+          data: { labels: t, datasets: [{ data, borderColor: color, tension: 0.2, borderWidth: 3, pointRadius: 0 }] },
+          options: { ...opt, scales: { ...opt.scales, y: { title: { display: true, text: yText } } } }
+        });
+      };
+
+      make('pivotCanvas', pivot, '#5d5fef', 'mm');
+      make('zsCanvas', zs, '#51cf66', 'm');
+      make('zuCanvas', zu, '#ff6b6b', 'm');
+      make('yCanvas', shock, '#ffd43b', 'mm');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      createParams();
+      resetParams();
+      document.getElementById('runBtn').onclick = runSimulation;
+      document.getElementById('resetBtn').onclick = resetParams;
+    });
+  </script>
+</body>
+</html>
